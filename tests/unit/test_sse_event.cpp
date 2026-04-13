@@ -121,3 +121,67 @@ TEST_F(SSEEventTest, SerializeBufferOverflow) {
 
   EXPECT_EQ(written, static_cast<size_t>(0));
 }
+
+// 9. Build response header with CORS wildcard origin
+TEST_F(SSEEventTest, BuildResponseHeaderWithCorsWildcard) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_response_header_with_cors(buffer, sizeof(buffer), "*");
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_NE(result.find("HTTP/1.1 200 OK"), std::string::npos);
+  EXPECT_NE(result.find("Content-Type: text/event-stream"), std::string::npos);
+  EXPECT_NE(result.find("Cache-Control: no-cache"), std::string::npos);
+  EXPECT_NE(result.find("Connection: keep-alive"), std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Allow-Origin: *"), std::string::npos);
+}
+
+// 10. Build response header with CORS specific origin
+TEST_F(SSEEventTest, BuildResponseHeaderWithCorsSpecificOrigin) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_response_header_with_cors(
+    buffer, sizeof(buffer), "https://example.com");
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_NE(result.find("Access-Control-Allow-Origin: https://example.com"),
+            std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Allow-Credentials: true"),
+            std::string::npos);
+}
+
+// 11. Build response header with CORS wildcard does NOT include Credentials
+TEST_F(SSEEventTest, BuildResponseHeaderWithCorsWildcardNoCredentials) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_response_header_with_cors(buffer, sizeof(buffer), "*");
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_EQ(result.find("Access-Control-Allow-Credentials"), std::string::npos);
+}
+
+// 12. Build response header with CORS empty origin falls back to no-CORS
+TEST_F(SSEEventTest, BuildResponseHeaderWithCorsEmptyOrigin) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_response_header_with_cors(buffer, sizeof(buffer), "");
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_NE(result.find("HTTP/1.1 200 OK"), std::string::npos);
+  EXPECT_EQ(result.find("Access-Control-Allow-Origin"), std::string::npos);
+}
+
+// 13. Build response header with CORS NULL origin falls back to no-CORS
+TEST_F(SSEEventTest, BuildResponseHeaderWithCorsNullOrigin) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_response_header_with_cors(buffer, sizeof(buffer), NULL);
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_EQ(result.find("Access-Control-Allow-Origin"), std::string::npos);
+}

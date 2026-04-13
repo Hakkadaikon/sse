@@ -22,5 +22,7 @@ bool   sse_event_init(SSEEvent* event);
 size_t sse_event_serialize(const SSEEvent* event, char* buffer, const size_t buffer_capacity);
 size_t sse_serialize_comment(const char* comment, const size_t comment_length, char* buffer, const size_t buffer_capacity);
 size_t sse_build_response_header(char* buffer, const size_t buffer_size);
+size_t sse_build_response_header_with_cors(char* buffer, const size_t buffer_size, const char* origin);
+size_t sse_build_cors_preflight_response(char* buffer, const size_t buffer_size, const char* origin);
 
 #endif
