@@ -9,7 +9,7 @@ A lightweight Server-Sent Events (SSE) server written in C with zero libc depend
 - **epoll-based event loop** — non-blocking I/O for handling multiple concurrent SSE connections
 - **Callback-based API** — simple high-level interface via `sse/sse.h` with generic `void*` user data
 - **Graceful shutdown** — handles SIGINT/SIGTERM to clean up connections and file descriptors
-- **TDD-tested** — 43 tests (31 unit + 5 integration + 7 API) using Google Test
+- **TDD-tested** — 58 tests (40 unit + 9 integration + 9 API) using Google Test
 
 ## Architecture
 
@@ -99,6 +99,7 @@ typedef struct {
   uint16_t port;              /* TCP port to listen on */
   int32_t  backlog;           /* listen() backlog (0 defaults to 128) */
   int32_t  event_interval_ms; /* epoll timeout / event callback interval */
+  char     cors_origin[256];  /* CORS origin ("*", "https://...", or "" to disable) */
 } SSEServerConfig;
 ```
 
@@ -231,9 +232,9 @@ Tests require Google Test (fetched automatically via CMake FetchContent).
 
 ```bash
 just test              # Run all tests (unit + integration + api)
-just unit-test         # Run unit tests only (31 tests)
-just integration-test  # Run integration tests only (5 tests)
-just api-test          # Run API tests only (7 tests)
+just unit-test         # Run unit tests only (40 tests)
+just integration-test  # Run integration tests only (9 tests)
+just api-test          # Run API tests only (9 tests)
 ```
 
 Or manually:
@@ -251,12 +252,12 @@ cmake --build build
 ```
 tests/
 ├── unit/
-│   ├── test_sse_event.cpp       # Event init, serialization, comment, response header
+│   ├── test_sse_event.cpp       # Event init, serialization, comment, response header, CORS
 │   ├── test_sse_conn.cpp        # Connection lifecycle, Last-Event-ID, send
 │   ├── test_sse_stream.cpp      # Stream management, broadcast, replay
-│   └── test_sse_server_api.cpp  # High-level SSE server API
+│   └── test_sse_server_api.cpp  # High-level SSE server API, CORS config
 └── integration/
-    └── test_sse_server.cpp      # End-to-end SSE via socketpair
+    └── test_sse_server.cpp      # End-to-end SSE via socketpair, CORS headers
 ```
 
 ## SSE Protocol
@@ -285,7 +286,7 @@ This implementation follows the [W3C Server-Sent Events](https://html.spec.whatw
 | `Content-Type: text/event-stream` | Implemented | |
 | `Cache-Control: no-cache` | Implemented | |
 | `Connection: keep-alive` | Implemented | |
-| CORS (`Access-Control-Allow-Origin`) | Not implemented | Use a reverse proxy if needed |
+| CORS (`Access-Control-Allow-Origin`) | Implemented | `sse_build_response_header_with_cors()`, `sse_build_cors_preflight_response()` |
 | HTTP chunked transfer encoding | Not implemented | Uses persistent connection with direct sends |
 | HTTP/2 support | Not implemented | HTTP/1.1 only |
 
@@ -333,7 +334,10 @@ HTTP/1.1 200 OK
 Content-Type: text/event-stream
 Cache-Control: no-cache
 Connection: keep-alive
+Access-Control-Allow-Origin: *
 ```
+
+When `cors_origin` is set to a specific origin (not `*`), `Access-Control-Allow-Credentials: true` is also included.
 
 ## Development
 
