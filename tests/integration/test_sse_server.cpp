@@ -159,7 +159,106 @@ TEST_F(SSEServerTest, CommentKeepAliveReachesClient) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. LastEventIdExtractedFromRequest
+// 5. CORSResponseHeaderReachesClient
+//    Build SSE response with CORS wildcard, verify client receives
+//    Access-Control-Allow-Origin header
+// ---------------------------------------------------------------------------
+TEST_F(SSEServerTest, CORSResponseHeaderReachesClient) {
+  // Arrange
+  char   header_buf[SSE_SERIALIZE_BUFFER_CAPACITY];
+  size_t header_len = sse_build_response_header_with_cors(
+    header_buf, sizeof(header_buf), "*");
+  ASSERT_GT(header_len, 0u);
+
+  // Act
+  ssize_t sent = send(server_fd, header_buf, header_len, 0);
+  ASSERT_EQ(static_cast<ssize_t>(header_len), sent);
+
+  std::string received = recvAll(client_fd, header_len);
+
+  // Assert
+  EXPECT_NE(std::string::npos, received.find("HTTP/1.1 200 OK"));
+  EXPECT_NE(std::string::npos, received.find("text/event-stream"));
+  EXPECT_NE(std::string::npos, received.find("Access-Control-Allow-Origin: *"));
+}
+
+// ---------------------------------------------------------------------------
+// 6. CORSSpecificOriginHeaderReachesClient
+//    Build SSE response with specific origin, verify client receives
+//    both Access-Control-Allow-Origin and Access-Control-Allow-Credentials
+// ---------------------------------------------------------------------------
+TEST_F(SSEServerTest, CORSSpecificOriginHeaderReachesClient) {
+  // Arrange
+  char   header_buf[SSE_SERIALIZE_BUFFER_CAPACITY];
+  size_t header_len = sse_build_response_header_with_cors(
+    header_buf, sizeof(header_buf), "https://example.com");
+  ASSERT_GT(header_len, 0u);
+
+  // Act
+  ssize_t sent = send(server_fd, header_buf, header_len, 0);
+  ASSERT_EQ(static_cast<ssize_t>(header_len), sent);
+
+  std::string received = recvAll(client_fd, header_len);
+
+  // Assert
+  EXPECT_NE(std::string::npos,
+            received.find("Access-Control-Allow-Origin: https://example.com"));
+  EXPECT_NE(std::string::npos,
+            received.find("Access-Control-Allow-Credentials: true"));
+}
+
+// ---------------------------------------------------------------------------
+// 7. CORSPreflightResponseReachesClient
+//    Build OPTIONS preflight response, verify client receives all CORS
+//    preflight headers
+// ---------------------------------------------------------------------------
+TEST_F(SSEServerTest, CORSPreflightResponseReachesClient) {
+  // Arrange
+  char   header_buf[SSE_SERIALIZE_BUFFER_CAPACITY];
+  size_t header_len = sse_build_cors_preflight_response(
+    header_buf, sizeof(header_buf), "*");
+  ASSERT_GT(header_len, 0u);
+
+  // Act
+  ssize_t sent = send(server_fd, header_buf, header_len, 0);
+  ASSERT_EQ(static_cast<ssize_t>(header_len), sent);
+
+  std::string received = recvAll(client_fd, header_len);
+
+  // Assert
+  EXPECT_NE(std::string::npos, received.find("HTTP/1.1 204 No Content"));
+  EXPECT_NE(std::string::npos, received.find("Access-Control-Allow-Origin: *"));
+  EXPECT_NE(std::string::npos, received.find("Access-Control-Allow-Methods: GET, OPTIONS"));
+  EXPECT_NE(std::string::npos,
+            received.find("Access-Control-Allow-Headers: Last-Event-ID, Cache-Control"));
+  EXPECT_NE(std::string::npos, received.find("Access-Control-Max-Age: 86400"));
+}
+
+// ---------------------------------------------------------------------------
+// 8. NoCORSHeaderWhenOriginEmpty
+//    Build SSE response with empty origin, verify no CORS headers
+// ---------------------------------------------------------------------------
+TEST_F(SSEServerTest, NoCORSHeaderWhenOriginEmpty) {
+  // Arrange
+  char   header_buf[SSE_SERIALIZE_BUFFER_CAPACITY];
+  size_t header_len = sse_build_response_header_with_cors(
+    header_buf, sizeof(header_buf), "");
+  ASSERT_GT(header_len, 0u);
+
+  // Act
+  ssize_t sent = send(server_fd, header_buf, header_len, 0);
+  ASSERT_EQ(static_cast<ssize_t>(header_len), sent);
+
+  std::string received = recvAll(client_fd, header_len);
+
+  // Assert
+  EXPECT_NE(std::string::npos, received.find("HTTP/1.1 200 OK"));
+  EXPECT_NE(std::string::npos, received.find("text/event-stream"));
+  EXPECT_EQ(std::string::npos, received.find("Access-Control-Allow-Origin"));
+}
+
+// ---------------------------------------------------------------------------
+// 9. LastEventIdExtractedFromRequest
 //    Send HTTP request string, recv on server side -> extract_http_request
 //    -> sse_conn_extract_last_event_id end-to-end verification
 // ---------------------------------------------------------------------------
