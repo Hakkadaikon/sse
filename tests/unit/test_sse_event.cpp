@@ -185,3 +185,53 @@ TEST_F(SSEEventTest, BuildResponseHeaderWithCorsNullOrigin) {
   std::string result(buffer, written);
   EXPECT_EQ(result.find("Access-Control-Allow-Origin"), std::string::npos);
 }
+
+// 14. Build CORS preflight response with wildcard origin
+TEST_F(SSEEventTest, BuildCorsPreflightWithWildcard) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_cors_preflight_response(buffer, sizeof(buffer), "*");
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_NE(result.find("HTTP/1.1 204 No Content"), std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Allow-Origin: *"), std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Allow-Methods: GET, OPTIONS"), std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Allow-Headers: Last-Event-ID, Cache-Control"),
+            std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Max-Age: 86400"), std::string::npos);
+  EXPECT_EQ(result.find("Access-Control-Allow-Credentials"), std::string::npos);
+}
+
+// 15. Build CORS preflight response with specific origin includes Credentials
+TEST_F(SSEEventTest, BuildCorsPreflightWithSpecificOrigin) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_cors_preflight_response(
+    buffer, sizeof(buffer), "https://example.com");
+
+  EXPECT_GT(written, static_cast<size_t>(0));
+  std::string result(buffer, written);
+  EXPECT_NE(result.find("Access-Control-Allow-Origin: https://example.com"),
+            std::string::npos);
+  EXPECT_NE(result.find("Access-Control-Allow-Credentials: true"),
+            std::string::npos);
+}
+
+// 16. Build CORS preflight response with empty origin returns 0
+TEST_F(SSEEventTest, BuildCorsPreflightWithEmptyOriginReturnsZero) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_cors_preflight_response(buffer, sizeof(buffer), "");
+
+  EXPECT_EQ(written, static_cast<size_t>(0));
+}
+
+// 17. Build CORS preflight response with NULL origin returns 0
+TEST_F(SSEEventTest, BuildCorsPreflightWithNullOriginReturnsZero) {
+  char buffer[SSE_SERIALIZE_BUFFER_CAPACITY] = {};
+
+  size_t written = sse_build_cors_preflight_response(buffer, sizeof(buffer), NULL);
+
+  EXPECT_EQ(written, static_cast<size_t>(0));
+}
