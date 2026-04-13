@@ -9,7 +9,8 @@ A lightweight Server-Sent Events (SSE) server written in C with zero libc depend
 - **epoll-based event loop** — non-blocking I/O for handling multiple concurrent SSE connections
 - **Callback-based API** — simple high-level interface via `sse/sse.h` with generic `void*` user data
 - **Graceful shutdown** — handles SIGINT/SIGTERM to clean up connections and file descriptors
-- **TDD-tested** — 58 tests (40 unit + 9 integration + 9 API) using Google Test
+- **HTTP/2 support** — binary framing, HPACK compression, stream management, transport abstraction (RFC 9113)
+- **TDD-tested** — 162 tests (40+94 unit + 9+10 integration + 9 API) using Google Test
 
 ## Architecture
 
@@ -20,9 +21,17 @@ src/
 │   ├── sse_event.*    # Event serialization (data/event/id/retry fields)
 │   ├── sse_conn.*     # Per-client connection management
 │   └── sse_stream.*   # Multi-client stream, broadcast, event queue
+├── http/              # HTTP/1.1 request parser
+├── http2/             # HTTP/2 protocol stack (RFC 9113)
+│   ├── h2_frame.*     # Binary framing layer (9-byte headers, frame builders)
+│   ├── h2_hpack.*     # HPACK header compression (RFC 7541, static table)
+│   ├── h2_stream.*    # Stream state machine, flow control
+│   ├── h2_conn.*      # Connection state, settings negotiation
+│   └── h2_proto.*     # Protocol detection (preface / h2c upgrade)
+├── transport/         # Protocol abstraction layer (HTTP/1.1 ↔ HTTP/2)
+│   └── transport.*    # Unified send/recv interface for SSE layer
 ├── arch/              # x86-64 Linux syscall wrappers (socket, epoll, send, recv, etc.)
 │   └── linux/x86_64/  # Assembly syscall implementations
-├── http/              # HTTP/1.1 request parser
 ├── util/              # Utilities (types, string, logging, memory, signals)
 └── main.c             # Sample SSE server
 ```
@@ -231,10 +240,11 @@ data:count:3
 Tests require Google Test (fetched automatically via CMake FetchContent).
 
 ```bash
-just test              # Run all tests (unit + integration + api)
+just test              # Run all tests (unit + integration + api + h2)
 just unit-test         # Run unit tests only (40 tests)
 just integration-test  # Run integration tests only (9 tests)
 just api-test          # Run API tests only (9 tests)
+just h2-test           # Run HTTP/2 tests (94 unit + 10 integration)
 ```
 
 Or manually:
@@ -255,9 +265,15 @@ tests/
 │   ├── test_sse_event.cpp       # Event init, serialization, comment, response header, CORS
 │   ├── test_sse_conn.cpp        # Connection lifecycle, Last-Event-ID, send
 │   ├── test_sse_stream.cpp      # Stream management, broadcast, replay
-│   └── test_sse_server_api.cpp  # High-level SSE server API, CORS config
+│   ├── test_sse_server_api.cpp  # High-level SSE server API, CORS config
+│   ├── test_h2_frame.cpp        # HTTP/2 frame encode/decode, builders, validation
+│   ├── test_h2_hpack.cpp        # HPACK static table, integer coding, header encode/decode
+│   ├── test_h2_stream.cpp       # HTTP/2 stream state machine, flow control, SSE detection
+│   ├── test_h2_conn.cpp         # HTTP/2 connection state, server preface, data frames
+│   └── test_h2_proto.cpp        # Protocol detection, h2c upgrade
 └── integration/
-    └── test_sse_server.cpp      # End-to-end SSE via socketpair, CORS headers
+    ├── test_sse_server.cpp      # End-to-end SSE via socketpair, CORS headers
+    └── test_h2_server.cpp       # HTTP/2 transport layer via socketpair
 ```
 
 ## SSE Protocol
@@ -288,7 +304,12 @@ This implementation follows the [W3C Server-Sent Events](https://html.spec.whatw
 | `Connection: keep-alive` | Implemented | |
 | CORS (`Access-Control-Allow-Origin`) | Implemented | `sse_build_response_header_with_cors()`, `sse_build_cors_preflight_response()` |
 | HTTP chunked transfer encoding | Not implemented | Uses persistent connection with direct sends |
-| HTTP/2 support | Not implemented | HTTP/1.1 only |
+| HTTP/2 binary framing | Implemented | `h2_frame.*` — 9-byte frame headers, DATA/HEADERS/SETTINGS/PING/GOAWAY/WINDOW_UPDATE/RST_STREAM |
+| HTTP/2 HPACK compression | Implemented | `h2_hpack.*` — static table (61 entries), integer/Huffman coding (RFC 7541) |
+| HTTP/2 stream management | Implemented | `h2_stream.*` — state machine, flow control, SSE request detection |
+| HTTP/2 connection state | Implemented | `h2_conn.*` — server preface, settings negotiation, connection-level flow control |
+| HTTP/2 protocol detection | Implemented | `h2_proto.*` — connection preface detection, h2c upgrade |
+| HTTP/1.1 ↔ HTTP/2 abstraction | Implemented | `transport.*` — unified interface for SSE layer |
 
 #### Reconnection
 
