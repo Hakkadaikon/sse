@@ -77,6 +77,20 @@ set_target_properties(api_tests PROPERTIES LINK_FLAGS "-no-pie")
 
 gtest_discover_tests(api_tests)
 
+# HTTP/2 frame-only unit tests (minimal dependencies)
+add_executable(h2_frame_tests
+  unit/test_h2_frame.cpp
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_frame.c
+  ${CMAKE_SOURCE_DIR}/src/util/log.c
+)
+target_link_libraries(h2_frame_tests PRIVATE gtest_main asm)
+target_include_directories(h2_frame_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(h2_frame_tests PRIVATE LOG_LEVEL_ERROR)
+target_compile_options(h2_frame_tests PRIVATE -Wno-register)
+set_target_properties(h2_frame_tests PROPERTIES LINK_FLAGS "-no-pie")
+
+gtest_discover_tests(h2_frame_tests)
+
 # HTTP/2 unit tests
 set(H2_SOURCES
   ${CMAKE_SOURCE_DIR}/src/http2/h2_frame.c
