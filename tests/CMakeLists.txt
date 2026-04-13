@@ -99,6 +99,7 @@ set(H2_SOURCES
   ${CMAKE_SOURCE_DIR}/src/http2/h2_conn.c
   ${CMAKE_SOURCE_DIR}/src/http2/h2_proto.c
   ${CMAKE_SOURCE_DIR}/src/transport/transport.c
+  ${CMAKE_SOURCE_DIR}/src/sse/sse_event.c
   ${CMAKE_SOURCE_DIR}/src/util/log.c
 )
 

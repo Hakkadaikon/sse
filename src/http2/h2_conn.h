@@ -36,9 +36,9 @@ typedef struct {
   uint8_t  recv_buf[H2_CONN_RECV_BUFFER_CAP];
   uint32_t recv_buf_len;
 
-  bool     preface_received;
-  bool     settings_sent;
-  bool     settings_ack_received;
+  int32_t  preface_received;
+  int32_t  settings_sent;
+  int32_t  settings_ack_received;
 } H2Conn;
 
 void     h2_conn_init(H2Conn* conn, int32_t fd);

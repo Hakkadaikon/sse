@@ -26,7 +26,7 @@ typedef struct {
   int32_t           recv_window;
   H2HpackHeaderList request_headers;
   char              last_event_id[64];
-  bool              is_sse;
+  int32_t           is_sse;
 } H2Stream;
 
 typedef struct {
