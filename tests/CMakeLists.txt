@@ -76,3 +76,57 @@ target_compile_options(api_tests PRIVATE -Wno-register)
 set_target_properties(api_tests PROPERTIES LINK_FLAGS "-no-pie")
 
 gtest_discover_tests(api_tests)
+
+# HTTP/2 unit tests
+set(H2_SOURCES
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_frame.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_hpack.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_stream.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_conn.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_proto.c
+  ${CMAKE_SOURCE_DIR}/src/transport/transport.c
+  ${CMAKE_SOURCE_DIR}/src/util/log.c
+)
+
+add_executable(h2_unit_tests
+  unit/test_h2_frame.cpp
+  unit/test_h2_hpack.cpp
+  unit/test_h2_stream.cpp
+  unit/test_h2_conn.cpp
+  unit/test_h2_proto.cpp
+  ${H2_SOURCES}
+)
+target_link_libraries(h2_unit_tests PRIVATE gtest_main asm)
+target_include_directories(h2_unit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(h2_unit_tests PRIVATE LOG_LEVEL_ERROR)
+target_compile_options(h2_unit_tests PRIVATE -Wno-register)
+set_target_properties(h2_unit_tests PROPERTIES LINK_FLAGS "-no-pie")
+
+gtest_discover_tests(h2_unit_tests)
+
+# HTTP/2 integration tests
+set(H2_INTEGRATION_SOURCES
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_frame.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_hpack.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_stream.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_conn.c
+  ${CMAKE_SOURCE_DIR}/src/http2/h2_proto.c
+  ${CMAKE_SOURCE_DIR}/src/transport/transport.c
+  ${CMAKE_SOURCE_DIR}/src/sse/sse_event.c
+  ${CMAKE_SOURCE_DIR}/src/sse/sse_conn.c
+  ${CMAKE_SOURCE_DIR}/src/sse/sse_stream.c
+  ${CMAKE_SOURCE_DIR}/src/http/http.c
+  ${CMAKE_SOURCE_DIR}/src/util/log.c
+)
+
+add_executable(h2_integration_tests
+  integration/test_h2_server.cpp
+  ${H2_INTEGRATION_SOURCES}
+)
+target_link_libraries(h2_integration_tests PRIVATE gtest_main asm)
+target_include_directories(h2_integration_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(h2_integration_tests PRIVATE LOG_LEVEL_ERROR)
+target_compile_options(h2_integration_tests PRIVATE -Wno-register)
+set_target_properties(h2_integration_tests PROPERTIES LINK_FLAGS "-no-pie")
+
+gtest_discover_tests(h2_integration_tests)
