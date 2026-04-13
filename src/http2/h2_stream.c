@@ -233,19 +233,19 @@ bool h2_stream_extract_last_event_id(H2Stream* stream)
 {
   require_not_null(stream, false);
 
-  const H2HpackHeaderList* headers = &stream->request_headers;
-  const char               target[] = "last-event-id";
+  const H2HpackHeaderList* headers    = &stream->request_headers;
+  const char               target[]   = "last-event-id";
   size_t                   target_len = sizeof(target) - 1;
 
   for (uint32_t i = 0; i < headers->count; i++) {
-    const H2HpackHeader* h     = &headers->headers[i];
-    size_t               nlen  = _strnlen(h->name, H2_HPACK_HEADER_NAME_CAP);
+    const H2HpackHeader* h    = &headers->headers[i];
+    size_t               nlen = _strnlen(h->name, H2_HPACK_HEADER_NAME_CAP);
 
     if (nlen == target_len && _strncmp(h->name, target, target_len)) {
       size_t vlen = _strnlen(h->value, H2_HPACK_HEADER_VALUE_CAP);
       size_t copy = (vlen < sizeof(stream->last_event_id) - 1)
-                        ? vlen
-                        : sizeof(stream->last_event_id) - 1;
+                      ? vlen
+                      : sizeof(stream->last_event_id) - 1;
       _memcpy(stream->last_event_id, h->value, copy);
       stream->last_event_id[copy] = '\0';
       return true;
@@ -266,15 +266,15 @@ bool h2_stream_detect_sse_request(H2Stream* stream)
   bool found_get    = false;
   bool found_accept = false;
 
-  const char method_name[]  = ":method";
-  const char method_val[]   = "GET";
-  const char accept_name[]  = "accept";
-  const char accept_val[]   = "text/event-stream";
+  const char method_name[] = ":method";
+  const char method_val[]  = "GET";
+  const char accept_name[] = "accept";
+  const char accept_val[]  = "text/event-stream";
 
-  size_t method_name_len  = sizeof(method_name) - 1;
-  size_t method_val_len   = sizeof(method_val) - 1;
-  size_t accept_name_len  = sizeof(accept_name) - 1;
-  size_t accept_val_len   = sizeof(accept_val) - 1;
+  size_t method_name_len = sizeof(method_name) - 1;
+  size_t method_val_len  = sizeof(method_val) - 1;
+  size_t accept_name_len = sizeof(accept_name) - 1;
+  size_t accept_val_len  = sizeof(accept_val) - 1;
 
   for (uint32_t i = 0; i < headers->count; i++) {
     const H2HpackHeader* h    = &headers->headers[i];

@@ -6,8 +6,7 @@
 /* HTTP/2 connection preface: "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" (24 bytes) */
 static const char H2_PREFACE[H2_PREFACE_LENGTH] = {
   'P', 'R', 'I', ' ', '*', ' ', 'H', 'T', 'T', 'P', '/', '2', '.', '0',
-  '\r', '\n', '\r', '\n', 'S', 'M', '\r', '\n', '\r', '\n'
-};
+  '\r', '\n', '\r', '\n', 'S', 'M', '\r', '\n', '\r', '\n'};
 
 /* --- Public functions --- */
 
@@ -19,8 +18,8 @@ int32_t h2_proto_detect(const uint8_t* buffer, size_t buffer_size)
 
   /* Compare up to min(buffer_size, H2_PREFACE_LENGTH) bytes against preface */
   size_t cmp_len = (buffer_size < (size_t)H2_PREFACE_LENGTH)
-                   ? buffer_size
-                   : (size_t)H2_PREFACE_LENGTH;
+                     ? buffer_size
+                     : (size_t)H2_PREFACE_LENGTH;
 
   for (size_t i = 0; i < cmp_len; i++) {
     if (buffer[i] != (uint8_t)H2_PREFACE[i]) {
@@ -53,10 +52,10 @@ size_t h2_proto_build_upgrade_response(uint8_t* buffer, size_t buffer_capacity)
   require_not_null(buffer, 0);
 
   static const char RESPONSE[] =
-      "HTTP/1.1 101 Switching Protocols\r\n"
-      "Connection: Upgrade\r\n"
-      "Upgrade: h2c\r\n"
-      "\r\n";
+    "HTTP/1.1 101 Switching Protocols\r\n"
+    "Connection: Upgrade\r\n"
+    "Upgrade: h2c\r\n"
+    "\r\n";
 
   size_t len = _strlen(RESPONSE);
   if (buffer_capacity < len) {

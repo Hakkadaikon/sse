@@ -40,7 +40,7 @@ bool transport_send_sse_headers(TransportConn* conn, const char* cors_origin)
   if (conn->protocol == TRANSPORT_PROTO_HTTP_2) {
     uint8_t buf[TRANSPORT_SEND_BUFFER_CAP];
     size_t  len = h2_conn_build_sse_headers_frame(
-        &conn->h2, conn->h2_stream_id, cors_origin, buf, sizeof(buf));
+      &conn->h2, conn->h2_stream_id, cors_origin, buf, sizeof(buf));
     if (len == 0) {
       return false;
     }
@@ -75,9 +75,9 @@ bool transport_send_sse_event(TransportConn* conn, const char* event_data, size_
   if (conn->protocol == TRANSPORT_PROTO_HTTP_2) {
     uint8_t buf[TRANSPORT_SEND_BUFFER_CAP];
     size_t  len = h2_conn_build_data_frame(
-        &conn->h2, conn->h2_stream_id,
-        (const uint8_t*)event_data, (uint32_t)event_data_length,
-        buf, sizeof(buf));
+      &conn->h2, conn->h2_stream_id,
+      (const uint8_t*)event_data, (uint32_t)event_data_length,
+      buf, sizeof(buf));
     if (len == 0) {
       return false;
     }
@@ -99,9 +99,9 @@ bool transport_send_raw(TransportConn* conn, const char* data, size_t data_lengt
   if (conn->protocol == TRANSPORT_PROTO_HTTP_2) {
     uint8_t buf[TRANSPORT_SEND_BUFFER_CAP];
     size_t  len = h2_conn_build_data_frame(
-        &conn->h2, conn->h2_stream_id,
-        (const uint8_t*)data, (uint32_t)data_length,
-        buf, sizeof(buf));
+      &conn->h2, conn->h2_stream_id,
+      (const uint8_t*)data, (uint32_t)data_length,
+      buf, sizeof(buf));
     if (len == 0) {
       return false;
     }
@@ -125,8 +125,8 @@ bool transport_recv(TransportConn* conn, const uint8_t* data, uint32_t data_leng
   /* HTTP/2 */
   require_not_null(data, false);
 
-  uint8_t  response_buf[H2_CONN_SEND_BUFFER_CAP];
-  size_t   response_length = 0;
+  uint8_t response_buf[H2_CONN_SEND_BUFFER_CAP];
+  size_t  response_length = 0;
 
   h2_conn_recv(&conn->h2, data, data_length, response_buf, sizeof(response_buf), &response_length);
 

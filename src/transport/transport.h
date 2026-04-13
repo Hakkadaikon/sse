@@ -8,9 +8,9 @@
 #include "../util/types.h"
 
 enum {
-  TRANSPORT_SEND_BUFFER_CAP  = 16384,
-  TRANSPORT_PROTO_HTTP_1_1   = 1,
-  TRANSPORT_PROTO_HTTP_2     = 2
+  TRANSPORT_SEND_BUFFER_CAP = 16384,
+  TRANSPORT_PROTO_HTTP_1_1  = 1,
+  TRANSPORT_PROTO_HTTP_2    = 2
 };
 
 typedef struct {

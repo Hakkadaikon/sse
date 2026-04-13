@@ -46,9 +46,9 @@ void h2_conn_init(H2Conn* conn, int32_t fd)
 
   h2_stream_table_init(&conn->streams);
 
-  conn->recv_buf_len        = 0;
-  conn->preface_received    = false;
-  conn->settings_sent       = false;
+  conn->recv_buf_len          = 0;
+  conn->preface_received      = false;
+  conn->settings_sent         = false;
   conn->settings_ack_received = false;
 }
 
@@ -60,7 +60,7 @@ size_t h2_conn_build_server_preface(H2Conn* conn, uint8_t* buffer, size_t buffer
   H2Settings settings;
   _memset(&settings, 0, sizeof(settings));
 
-  settings.count = 4;
+  settings.count            = 4;
   settings.entries[0].id    = H2_SETTINGS_HEADER_TABLE_SIZE;
   settings.entries[0].value = 0;
   settings.entries[1].id    = H2_SETTINGS_ENABLE_PUSH;
@@ -80,11 +80,11 @@ size_t h2_conn_build_server_preface(H2Conn* conn, uint8_t* buffer, size_t buffer
 }
 
 size_t h2_conn_build_sse_headers_frame(
-  H2Conn*      conn,
-  uint32_t     stream_id,
-  const char*  cors_origin,
-  uint8_t*     buffer,
-  size_t       buffer_capacity)
+  H2Conn*     conn,
+  uint32_t    stream_id,
+  const char* cors_origin,
+  uint8_t*    buffer,
+  size_t      buffer_capacity)
 {
   require_not_null(conn, 0);
   require_not_null(buffer, 0);
@@ -99,7 +99,7 @@ size_t h2_conn_build_sse_headers_frame(
   size_t hpack_len;
   if (cors_origin != NULL && cors_origin[0] != '\0') {
     hpack_len = h2_hpack_encode_sse_response_headers_with_cors(
-        hpack_buf, hpack_capacity, cors_origin);
+      hpack_buf, hpack_capacity, cors_origin);
   } else {
     hpack_len = h2_hpack_encode_sse_response_headers(hpack_buf, hpack_capacity);
   }
@@ -137,8 +137,8 @@ bool h2_conn_apply_peer_settings(H2Conn* conn, const H2Settings* settings)
   require_not_null(settings, false);
 
   for (uint32_t i = 0; i < settings->count; i++) {
-    uint16_t id    = settings->entries[i].id;
-    uint32_t val   = settings->entries[i].value;
+    uint16_t id  = settings->entries[i].id;
+    uint32_t val = settings->entries[i].value;
 
     switch (id) {
       case H2_SETTINGS_HEADER_TABLE_SIZE:

@@ -71,9 +71,9 @@ bool h2_frame_decode_header(const uint8_t* buffer, size_t buffer_size, H2FrameHe
     return false;
   }
 
-  header->length    = read_u24_be(buffer);
-  header->type      = buffer[3];
-  header->flags     = buffer[4];
+  header->length = read_u24_be(buffer);
+  header->type   = buffer[3];
+  header->flags  = buffer[4];
   /* Strip the reserved R bit */
   header->stream_id = read_u32_be(buffer + 5) & 0x7FFFFFFF;
 
@@ -315,7 +315,7 @@ bool h2_frame_parse_settings(const uint8_t* payload, uint32_t payload_length, H2
 
   const uint8_t* p = payload;
   for (uint32_t i = 0; i < count; i++) {
-    settings->entries[i].id    = read_u16_be(p);
+    settings->entries[i].id = read_u16_be(p);
     p += 2;
     settings->entries[i].value = read_u32_be(p);
     p += 4;

@@ -6,18 +6,18 @@
 #include "h2_stream.h"
 
 enum {
-  H2_CONN_RECV_BUFFER_CAP      = 32768,
-  H2_CONN_SEND_BUFFER_CAP      = 32768,
+  H2_CONN_RECV_BUFFER_CAP         = 32768,
+  H2_CONN_SEND_BUFFER_CAP         = 32768,
   H2_CONN_STATE_AWAITING_PREFACE  = 0,
   H2_CONN_STATE_AWAITING_SETTINGS = 1,
-  H2_CONN_STATE_ACTIVE          = 2,
-  H2_CONN_STATE_GOAWAY_SENT     = 3,
-  H2_CONN_STATE_CLOSED          = 4
+  H2_CONN_STATE_ACTIVE            = 2,
+  H2_CONN_STATE_GOAWAY_SENT       = 3,
+  H2_CONN_STATE_CLOSED            = 4
 };
 
 typedef struct {
-  int32_t  fd;
-  int32_t  state;
+  int32_t fd;
+  int32_t state;
 
   uint32_t peer_max_concurrent_streams;
   uint32_t peer_initial_window_size;
@@ -28,17 +28,17 @@ typedef struct {
   uint32_t local_initial_window_size;
   uint32_t local_max_frame_size;
 
-  int32_t  send_window;
-  int32_t  recv_window;
+  int32_t send_window;
+  int32_t recv_window;
 
   H2StreamTable streams;
 
   uint8_t  recv_buf[H2_CONN_RECV_BUFFER_CAP];
   uint32_t recv_buf_len;
 
-  int32_t  preface_received;
-  int32_t  settings_sent;
-  int32_t  settings_ack_received;
+  int32_t preface_received;
+  int32_t settings_sent;
+  int32_t settings_ack_received;
 } H2Conn;
 
 void     h2_conn_init(H2Conn* conn, int32_t fd);
