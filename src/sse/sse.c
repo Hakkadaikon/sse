@@ -59,6 +59,17 @@ static inline void handle_new_connection(SSEServer* server)
     return;
   }
 
+  if (_strncmp(request.line.method, "OPTIONS", 7) && server->config.cors_origin[0] != '\0') {
+    char   preflight_buf[SSE_SERIALIZE_BUFFER_CAPACITY];
+    size_t preflight_len = sse_build_cors_preflight_response(
+      preflight_buf, sizeof(preflight_buf), server->config.cors_origin);
+    if (preflight_len > 0) {
+      internal_sendto(client_fd, preflight_buf, preflight_len, 0, NULL, 0);
+    }
+    internal_close(client_fd);
+    return;
+  }
+
   if (!sse_stream_is_sse_request(&request)) {
     const char response_404[] =
       "HTTP/1.1 404 Not Found\r\n"
@@ -81,7 +92,8 @@ static inline void handle_new_connection(SSEServer* server)
   }
 
   char   header_buf[SSE_SERIALIZE_BUFFER_CAPACITY];
-  size_t header_len = sse_build_response_header(header_buf, sizeof(header_buf));
+  size_t header_len = sse_build_response_header_with_cors(
+    header_buf, sizeof(header_buf), server->config.cors_origin);
   internal_sendto(client_fd, header_buf, header_len, 0, NULL, 0);
 
   SSEEpollEvent ev;

@@ -98,7 +98,25 @@ TEST_F(SSEServerAPITest, CleanupClosesFileDescriptors) {
   EXPECT_EQ(server.epoll_fd, -1);
 }
 
-// 7. Run with event callback broadcasts to connected client
+// 7. Config stores cors_origin
+TEST_F(SSEServerAPITest, ConfigStoresCorsOrigin) {
+  std::strcpy(config.cors_origin, "https://example.com");
+  bool result = sse_server_init(&server, &config);
+
+  EXPECT_TRUE(result);
+  EXPECT_STREQ(server.config.cors_origin, "https://example.com");
+}
+
+// 8. Config with empty cors_origin
+TEST_F(SSEServerAPITest, ConfigEmptyCorsOrigin) {
+  config.cors_origin[0] = '\0';
+  bool result = sse_server_init(&server, &config);
+
+  EXPECT_TRUE(result);
+  EXPECT_STREQ(server.config.cors_origin, "");
+}
+
+// 9. Run with event callback broadcasts to connected client
 TEST_F(SSEServerAPITest, RunBroadcastsEventsToClient) {
   // Use a real port for this test
   config.port = 18090;

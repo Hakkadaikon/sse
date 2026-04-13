@@ -73,6 +73,10 @@ typedef void (*SSEDisconnectCallback)(int32_t client_fd, void* user_data);
  * Passed to sse_server_init() to configure the listening socket and
  * event loop behavior.
  */
+enum {
+  SSE_CORS_ORIGIN_CAPACITY = 256
+};
+
 typedef struct {
   /** @brief TCP port number to listen on (e.g., 8080). */
   uint16_t port;
@@ -93,6 +97,15 @@ typedef struct {
    * 2 seconds when idle.
    */
   int32_t event_interval_ms;
+
+  /**
+   * @brief Allowed CORS origin for cross-origin requests.
+   *
+   * Set to "*" to allow all origins, or a specific origin
+   * (e.g., "https://example.com") to restrict access.
+   * Leave empty to disable CORS headers.
+   */
+  char cors_origin[SSE_CORS_ORIGIN_CAPACITY];
 } SSEServerConfig;
 
 /**
